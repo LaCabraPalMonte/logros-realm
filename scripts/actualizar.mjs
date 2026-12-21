@@ -74,7 +74,7 @@ async function vanilla (versionPedida) {
 
 // ---------- Descargar el mundo del Realm ----------
 async function descargarMundo () {
-  if (process.env.MUNDO_LOCAL) return { stream: fs.createReadStream(process.env.MUNDO_LOCAL), nombres: new Map() }
+  if (process.env.MUNDO_LOCAL) return { archivo: process.env.MUNDO_LOCAL, nombres: new Map() }
 
   const flow = new Authflow('realm-logros', AUTH_DIR, undefined, (r) => {
     if (process.env.PERMITIR_LOGIN === 'false') {
@@ -116,17 +116,32 @@ async function descargarMundo () {
       await new Promise((r) => setTimeout(r, 10000))
     }
   }
-  const r = await fetch(dl.downloadUrl)
-  if (!r.ok) throw new Error(`No se pudo descargar el mundo: ${r.status}`)
-  log('Descargando mundo…')
-  return { stream: Readable.fromWeb(r.body), nombres }
+  // La descarga es grande y a veces se corta: la guardamos en disco y reintentamos desde cero
+  const archivo = path.join(CACHE, 'descarga.tar.gz')
+  for (let intento = 1; ; intento++) {
+    try {
+      log(intento === 1 ? 'Descargando mundo…' : `Descargando mundo (intento ${intento})…`)
+      const r = await fetch(dl.downloadUrl)
+      if (!r.ok) throw new Error(`No se pudo descargar el mundo: ${r.status}`)
+      await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(archivo))
+      const esperado = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length')) || 0
+      const real = fs.statSync(archivo).size
+      if (esperado && real !== esperado) throw new Error(`Descarga incompleta: ${real} de ${esperado} bytes`)
+      log(`Mundo descargado: ${Math.round(real / 1048576)} MB`)
+      break
+    } catch (e) {
+      if (intento >= 4) throw e
+      log(`Descarga cortada (${e.cause?.message || e.message}), reintento en 10 s`)
+      await new Promise((resolve) => setTimeout(resolve, 10000))
+      // Enlace nuevo por si el anterior ha caducado; si Realms no lo da, seguimos con el que hay
+      try { dl = await api.getRealmWorldDownload(realm.id, realm.activeSlot) } catch {}
+    }
+  }
+  return { archivo, nombres }
 }
 
 // ---------- Sacar solo lo que hace falta del .tar.gz ----------
-async function extraer (stream) {
-  // Guardamos el .tar.gz en disco y lo recorremos sacando solo lo necesario
-  const archivo = path.join(CACHE, 'mundo.tar.gz')
-  await pipeline(stream, fs.createWriteStream(archivo))
+async function extraer (archivo) {
   const files = new Map()
   const interesa = (p) => /(^|\/)advancements\/[^/]+\.json$/i.test(p) || /(^|\/)datapacks\//.test(p)
   await tar.t({
@@ -139,7 +154,7 @@ async function extraer (stream) {
       entry.on('end', () => files.set(entry.path, Buffer.concat(trozos)))
     }
   })
-  fs.rmSync(archivo, { force: true })
+  if (!process.env.MUNDO_LOCAL) fs.rmSync(archivo, { force: true }) // que no acabe en la caché
   return files
 }
 
@@ -151,8 +166,8 @@ async function nombreMojang (uuid) {
 }
 
 // ---------- Principal ----------
-const { stream, nombres } = await descargarMundo()
-const files = await extraer(stream)
+const { archivo, nombres } = await descargarMundo()
+const files = await extraer(archivo)
 const progreso = progresoDesdeArchivos(files)
 log(`Jugadores con logros: ${progreso.size}`)
 if (!progreso.size) throw new Error('No he encontrado archivos de logros en el mundo')
