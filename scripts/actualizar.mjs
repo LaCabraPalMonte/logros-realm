@@ -166,7 +166,16 @@ for (const uuid of progreso.keys()) {
 
 const rutaJSON = path.join(DOCS, 'datos.json')
 const anterior = fs.existsSync(rutaJSON) ? JSON.parse(fs.readFileSync(rutaJSON, 'utf8')) : null
-const datos = montarDatos({ defs, lang: van.lang, progreso, nombres, anterior })
+// Traducciones extra (p. ej. el Language Pack de BACAP): traducciones/*.json
+const lang = { ...van.lang }
+const dirTrad = path.join(RAIZ, 'traducciones')
+if (fs.existsSync(dirTrad)) {
+  for (const f of fs.readdirSync(dirTrad).filter((x) => x.endsWith('.json')).sort()) {
+    Object.assign(lang, JSON.parse(fs.readFileSync(path.join(dirTrad, f), 'utf8')))
+    log(`Traducción cargada: ${f}`)
+  }
+}
+const datos = montarDatos({ defs, lang, progreso, nombres, anterior })
 log(`Logros visibles: ${datos.total}`)
 for (const j of datos.jugadores) log(`  ${j.nombre}: ${Object.keys(j.hechos).length}`)
 

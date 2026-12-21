@@ -14,7 +14,7 @@ export function textoDe (c, lang = {}) {
   if (c.text != null) s += c.text
   else if (c.translate) {
     let t = lang[c.translate] ?? c.fallback ?? null
-    if (t == null) t = c.translate.split('.').slice(-2, -1)[0] || c.translate
+    if (t == null) t = /^[a-z0-9_.-]+$/.test(c.translate) ? (c.translate.split('.').slice(-2, -1)[0] || c.translate) : c.translate
     const args = (c.with || []).map((w) => textoDe(w, lang))
     let i = 0
     t = t.replace(/%(?:(\d+)\$)?s/g, (_, n) => (n ? args[Number(n) - 1] : args[i++]) ?? '')
