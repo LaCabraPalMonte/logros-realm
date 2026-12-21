@@ -83,7 +83,11 @@ async function descargarMundo () {
     console.log(`  INICIA SESIÓN: entra en ${r.verification_uri} y escribe el código ${r.user_code}`)
     console.log('==================================================================\n')
   })
-  const api = RealmAPI.from(flow, 'java', { minecraftVersion: process.env.MC_VERSION || undefined })
+  let version = process.env.MC_VERSION
+  if (!version) {
+    try { version = (await getJSON('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')).latest.release } catch {}
+  }
+  const api = RealmAPI.from(flow, 'java', { minecraftVersion: version, maxRetries: 0 })
   const realms = await api.getRealms()
   if (!realms.length) throw new Error('Esta cuenta no tiene ningún Realm')
   const deseado = process.env.REALM_NOMBRE
@@ -97,7 +101,18 @@ async function descargarMundo () {
   if (realm.ownerUUID) nombres.set(realm.ownerUUID.replace(/-/g, '').toLowerCase(), realm.owner)
   for (const p of realm.players || []) if (p.uuid) nombres.set(p.uuid.replace(/-/g, '').toLowerCase(), p.name)
 
-  const dl = await realm.getWorldDownload()
+  // Realms responde 503 "Retry again later" mientras prepara la copia: esperamos como hace el juego
+  let dl
+  for (let intento = 1; ; intento++) {
+    try {
+      dl = await api.getRealmWorldDownload(realm.id, realm.activeSlot)
+      break
+    } catch (e) {
+      if (!/\b(503|429|502|504)\b/.test(e.message) || intento >= 60) throw e
+      if (intento === 1) log('Realms está preparando la copia, esperando…')
+      await new Promise((r) => setTimeout(r, 10000))
+    }
+  }
   const r = await fetch(dl.downloadUrl)
   if (!r.ok) throw new Error(`No se pudo descargar el mundo: ${r.status}`)
   log('Descargando mundo…')
