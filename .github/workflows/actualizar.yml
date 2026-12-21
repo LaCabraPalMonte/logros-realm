@@ -1,0 +1,113 @@
+name: Actualizar logros
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # cada hora (en el minuto 17)
+  workflow_dispatch:        # botón "Run workflow" (también sirve para iniciar sesión la primera vez)
+  push:
+    branches: [main]
+    paths: ['docs/index.html', 'scripts/**', '.github/workflows/**']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: actualizar-logros
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      cambios: ${{ steps.act.outputs.cambios }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # La sesión de Microsoft se guarda cifrada en la caché de Actions (nunca en el repositorio)
+      - name: Recuperar sesión
+        uses: actions/cache/restore@v4
+        with:
+          path: sesion.enc
+          key: sesion-${{ github.run_id }}
+          restore-keys: sesion-
+
+      - name: Descifrar sesión
+        env:
+          CLAVE: ${{ secrets.CLAVE_SESION }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "::error::Falta el secreto CLAVE_SESION (mira el README)"; exit 1; fi
+          if [ -f sesion.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:CLAVE -in sesion.enc | tar xz
+            echo "Sesión recuperada"
+          else
+            echo "No hay sesión guardada todavía"
+          fi
+
+      - name: Datos vanilla en caché
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: vanilla-${{ github.run_id }}
+          restore-keys: vanilla-
+
+      - name: Descargar mundo y calcular logros
+        id: act
+        env:
+          REALM_NOMBRE: ${{ vars.REALM_NOMBRE }}
+          MC_VERSION: ${{ vars.MC_VERSION }}
+          PERMITIR_LOGIN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: node scripts/actualizar.mjs
+
+      - name: Cifrar sesión
+        if: always()
+        env:
+          CLAVE: ${{ secrets.CLAVE_SESION }}
+        run: |
+          if [ -d .auth ] && [ -n "$(ls -A .auth)" ]; then
+            tar cz .auth | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -pass env:CLAVE -out sesion.enc
+          fi
+
+      - name: Guardar sesión
+        if: always() && hashFiles('sesion.enc') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: sesion.enc
+          key: sesion-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Guardar datos en el repositorio
+        if: steps.act.outputs.cambios == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/datos.json docs/datos.js
+          git commit -m "Logros actualizados $(date -u +'%Y-%m-%d %H:%M')"
+          git pull --rebase
+          git push
+
+  publicar:
+    needs: actualizar
+    if: needs.actualizar.outputs.cambios == 'true' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logros del Realm</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2380c71f'/><rect x='3' y='3' width='10' height='10' fill='%23f2c94c'/></svg>">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1216;
+    --surface-1: #161a20;
+    --surface-2: #1d222a;
+    --surface-3: #262c36;
+    --line: #2c333e;
+    --text-primary: #eef1f4;
+    --text-secondary: #9aa4b1;
+    --text-muted: #6b7582;
+    --xp: #80c71f;
+    --xp-dark: #4d7f0f;
+    --task: #8fbf4a;
+    --goal: #4fb3e8;
+    --challenge: #b07cf0;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --radius: 10px;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary); font: 15px/1.45 var(--sans); }
+  a { color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 60px; }
+
+  header.hero {
+    background:
+      linear-gradient(180deg, rgba(15,18,22,0) 0%, var(--bg) 100%),
+      repeating-linear-gradient(90deg, #1a2a12 0 16px, #1f3215 16px 32px),
+      repeating-linear-gradient(0deg, #1a2a12 0 16px, #213716 16px 32px);
+    background-blend-mode: normal, multiply, normal;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .hero .wrap { padding-top: 36px; padding-bottom: 28px; display: flex; flex-wrap: wrap; align-items: end; gap: 16px 32px; justify-content: space-between; }
+  h1 { font: 700 34px/1.1 var(--mono); margin: 0; letter-spacing: -0.5px; text-shadow: 3px 3px 0 #000; }
+  h1 span { color: var(--xp); }
+  .sub { color: var(--text-secondary); margin-top: 8px; font-size: 14px; }
+  .totales { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 16px; min-width: 120px; }
+  .stat b { display: block; font: 700 24px/1.1 var(--mono); }
+  .stat small { color: var(--text-secondary); font-size: 12px; }
+
+  h2 { font: 700 18px/1.2 var(--mono); margin: 38px 0 14px; display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ""; width: 10px; height: 10px; background: var(--xp); box-shadow: 2px 2px 0 var(--xp-dark); }
+  .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius); }
+
+  /* Ranking */
+  .ranking { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .jug { padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; cursor: pointer; transition: border-color .15s, transform .15s; position: relative; text-align: left; color: inherit; font: inherit; }
+  .jug:hover, .jug:focus-visible { border-color: var(--text-muted); transform: translateY(-2px); outline: none; }
+  .jug.activo { border-color: var(--xp); }
+  .cabeza { width: 56px; height: 56px; border-radius: 6px; image-rendering: pixelated; background: var(--surface-3); grid-row: span 2; border: 3px solid var(--c, var(--line)); }
+  .puesto { position: absolute; top: 10px; right: 12px; font: 700 13px var(--mono); color: var(--text-muted); }
+  .puesto.oro { color: #f2c94c; } .puesto.plata { color: #c9d1d9; } .puesto.bronce { color: #d08a4c; }
+  .nombre { font-weight: 700; font-size: 17px; align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 30px; }
+  .cifra { font: 600 13px var(--mono); color: var(--text-secondary); align-self: start; }
+  .cifra b { color: var(--text-primary); font-size: 15px; }
+  .barra-xp { grid-column: 1 / -1; height: 10px; background: #000; border: 2px solid #000; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .barra-xp i { display: block; height: 100%; background: linear-gradient(180deg, #a6e83a, var(--xp) 50%, #5c9614); border-radius: 0 2px 2px 0; }
+  .chips { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--surface-3); color: var(--text-secondary); white-space: nowrap; }
+  .chip.task::before, .chip.goal::before, .chip.challenge::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; vertical-align: 0; }
+  .chip.task::before { background: var(--task); } .chip.goal::before { background: var(--goal); border-radius: 50%; } .chip.challenge::before { background: var(--challenge); transform: rotate(45deg); }
+  .ultimo { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ultimo b { color: var(--text-primary); font-weight: 600; }
+
+  /* Dos columnas */
+  .dos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .dos { grid-template-columns: 1fr; } }
+  .dos > div { min-width: 0; }
+
+  /* Gráfica */
+  .grafica { padding: 16px 12px 8px; position: relative; }
+  .grafica svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .grafica .eje text { fill: var(--text-muted); font: 11px var(--sans); }
+  .grafica .rejilla line { stroke: var(--line); stroke-width: 1; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-3); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.4); opacity: 0; transition: opacity .1s; min-width: 150px; z-index: 5; }
+  .tooltip .tt-fecha { color: var(--text-secondary); margin-bottom: 4px; }
+  .tooltip .fila { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .tooltip .fila span:first-child { display: flex; align-items: center; gap: 6px; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 8px 8px; font-size: 13px; color: var(--text-secondary); }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .leyenda i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .vacio { color: var(--text-muted); font-size: 13.5px; padding: 26px 12px; text-align: center; }
+
+  /* Feed */
+  .feed { padding: 6px; max-height: 420px; overflow: auto; }
+  .ev { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; }
+  .ev:hover { background: var(--surface-2); }
+  .ev img { width: 28px; height: 28px; border-radius: 4px; image-rendering: pixelated; background: var(--surface-3); }
+  .ev .txt { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev .txt b { font-weight: 600; }
+  .ev time { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .marco { display: inline-block; width: 9px; height: 9px; margin: 0 6px 0 0; vertical-align: 0; border-radius: 2px; }
+  .marco.task { background: var(--task); } .marco.goal { background: var(--goal); border-radius: 50%; } .marco.challenge { background: var(--challenge); transform: rotate(45deg); }
+
+  /* Tabla de categorías */
+  .tabla-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12.5px; position: sticky; top: 0; background: var(--surface-1); }
+  th.j { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--surface-2); }
+  td.cat { font-weight: 600; }
+  td.cat small { color: var(--text-muted); font-weight: 400; margin-left: 6px; }
+  .mini { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+  .mini .b { flex: 1; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+  .mini .b i { display: block; height: 100%; background: var(--xp); border-radius: 3px; }
+  .mini span { font: 12px var(--mono); color: var(--text-secondary); width: 34px; text-align: right; }
+  td.mejor .mini span { color: var(--text-primary); font-weight: 700; }
+
+  /* Detalle */
+  .detalle-cab { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; border-bottom: 1px solid var(--line); }
+  .pestanas { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pestanas button, .filtros button { background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .pestanas button img { width: 20px; height: 20px; border-radius: 3px; image-rendering: pixelated; }
+  .pestanas button[aria-pressed="true"], .filtros button[aria-pressed="true"] { background: var(--surface-3); color: var(--text-primary); border-color: var(--text-muted); }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); align-items: center; }
+  .filtros .grupo { display: flex; gap: 4px; }
+  select, input[type=search] { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13.5px; }
+  input[type=search] { flex: 1; min-width: 180px; }
+  .resumen-cat { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); }
+  .rc { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; cursor: pointer; border: 1px solid transparent; text-align: left; color: inherit; font: inherit; }
+  .rc:hover { border-color: var(--line); }
+  .rc.sel { border-color: var(--xp); }
+  .rc .n { font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+  .rc .n span { font: 12px var(--mono); color: var(--text-secondary); font-weight: 400; }
+  .rc .b { height: 5px; background: var(--surface-3); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .rc .b i { display: block; height: 100%; background: var(--xp); }
+  .rejilla-logros { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; padding: 14px; }
+  .lg { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid transparent; }
+  .lg.no { opacity: .5; }
+  .lg .ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 6px; background: #000; border: 2px solid var(--task); color: var(--task); font: 700 14px var(--mono); }
+  .lg.goal .ico { border-color: var(--goal); color: var(--goal); border-radius: 50%; }
+  .lg.challenge .ico { border-color: var(--challenge); color: var(--challenge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border: 0; background: var(--challenge); }
+  .lg.challenge .ico span { color: #000; }
+  .lg .t { font-weight: 600; font-size: 13.5px; }
+  .lg .d { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+  .lg .f { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+  .mas { display: block; margin: 0 14px 14px; width: calc(100% - 28px); background: var(--surface-2); color: var(--text-secondary); border: 1px dashed var(--line); border-radius: 8px; padding: 10px; font: inherit; cursor: pointer; }
+  footer { color: var(--text-muted); font-size: 12.5px; margin-top: 40px; text-align: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Logros del <span>Realm</span></h1>
+      <div class="sub" id="sub">Cargando…</div>
+    </div>
+    <div class="totales" id="totales"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Clasificación</h2>
+    <div class="ranking" id="ranking"></div>
+  </section>
+
+  <div class="dos">
+    <section>
+      <h2>Progreso en el tiempo</h2>
+      <div class="card grafica" id="grafica"></div>
+    </section>
+    <section>
+      <h2>Últimos logros</h2>
+      <div class="card feed" id="feed"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Por categoría</h2>
+    <div class="card tabla-wrap"><table id="tabla"></table></div>
+  </section>
+
+  <section>
+    <h2 id="det-titulo">Logros de cada jugador</h2>
+    <div class="card" id="detalle">
+      <div class="detalle-cab"><div class="pestanas" id="pestanas" role="group" aria-label="Jugador"></div></div>
+      <div class="resumen-cat" id="resumen-cat"></div>
+      <div class="filtros">
+        <div class="grupo" id="estado" role="group" aria-label="Estado">
+          <button data-v="todos" aria-pressed="true">Todos</button>
+          <button data-v="si" aria-pressed="false">Conseguidos</button>
+          <button data-v="no" aria-pressed="false">Pendientes</button>
+        </div>
+        <select id="tipo" aria-label="Tipo">
+          <option value="">Todos los tipos</option>
+          <option value="task">Normales</option>
+          <option value="goal">Objetivos</option>
+          <option value="challenge">Desafíos</option>
+        </select>
+        <input type="search" id="buscar" placeholder="Buscar logro…" aria-label="Buscar logro">
+      </div>
+      <div class="rejilla-logros" id="logros"></div>
+      <button class="mas" id="mas" hidden>Ver más</button>
+    </div>
+  </section>
+
+  <footer id="pie"></footer>
+</main>
+
+<script src="datos.js"></script>
+<script>document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && !t.dataset.f) { t.dataset.f = 1; t.src = 'https://minotar.net/helm/MHF_Steve/64' } }, true)</script>
+<script>
+(function () {
+  const D = window.DATOS
+  const $ = (id) => document.getElementById(id)
+  if (!D) { $('sub').textContent = 'Todavía no hay datos. Se generan solos en la próxima actualización.'; return }
+
+  const COLORES = ['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim())
+  // El color va con el jugador (por orden de UUID), no con su puesto
+  const porUuid = [...D.jugadores].map(j => j.uuid).sort()
+  const color = (uuid) => COLORES[porUuid.indexOf(uuid) % COLORES.length]
+  const cabeza = (uuid, px = 64) => `https://mc-heads.net/avatar/${uuid}/${px}`
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const nf = new Intl.NumberFormat('es-ES')
+  const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0
+  const pctTxt = (a, b) => nf.format(pct(a, b)) + '%'
+  const fFecha = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+  const fCorta = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
+  const fHora = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  function hace (iso) {
+    if (!iso) return ''
+    const s = (Date.now() - new Date(iso)) / 1000
+    if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`
+    if (s < 86400) return `hace ${Math.round(s / 3600)} h`
+    if (s < 86400 * 7) return `hace ${Math.round(s / 86400)} d`
+    return fFecha.format(new Date(iso))
+  }
+  const L = D.logros
+  const total = D.total
+  const catNombre = Object.fromEntries(D.categorias.map(c => [c.id, c.nombre]))
+
+  // Cálculos por jugador
+  const J = D.jugadores.map(j => {
+    const ids = Object.keys(j.hechos)
+    const porTipo = { task: 0, goal: 0, challenge: 0 }
+    const porCat = {}
+    for (const id of ids) { porTipo[L[id].f] = (porTipo[L[id].f] || 0) + 1; porCat[L[id].c] = (porCat[L[id].c] || 0) + 1 }
+    const ultimos = ids.filter(id => j.hechos[id]).sort((a, b) => j.hechos[b].localeCompare(j.hechos[a]))
+    return { ...j, n: ids.length, porTipo, porCat, ultimos }
+  }).sort((a, b) => b.n - a.n)
+
+  // Cabecera
+  $('sub').textContent = `Actualizado ${fHora.format(new Date(D.generado))} · ${nf.format(total)} logros en ${D.categorias.length} categorías`
+  const conseguidosAlguien = new Set(J.flatMap(j => Object.keys(j.hechos))).size
+  $('totales').innerHTML = [
+    [J.length, 'jugadores'],
+    [nf.format(J.reduce((s, j) => s + j.n, 0)), 'logros conseguidos'],
+    [pctTxt(conseguidosAlguien, total), 'del pack desbloqueado'],
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><small>${s}</small></div>`).join('')
+
+  // Ranking
+  const medalla = ['oro', 'plata', 'bronce']
+  $('ranking').innerHTML = J.map((j, i) => {
+    const u = j.ultimos[0]
+    return `<button class="card jug" data-uuid="${j.uuid}" style="--c:${color(j.uuid)}" aria-label="Ver logros de ${esc(j.nombre)}">
+      <img class="cabeza" src="${cabeza(j.uuid)}" alt="" loading="lazy">
+      <span class="puesto ${medalla[i] || ''}">#${i + 1}</span>
+      <div class="nombre">${esc(j.nombre)}</div>
+      <div class="cifra"><b>${nf.format(j.n)}</b> / ${nf.format(total)} · ${pctTxt(j.n, total)}</div>
+      <div class="barra-xp" role="img" aria-label="${pct(j.n, total)}% completado"><i style="width:${pct(j.n, total)}%"></i></div>
+      <div class="chips">
+        <span class="chip task">${j.porTipo.task} normales</span>
+        <span class="chip goal">${j.porTipo.goal} objetivos</span>
+        <span class="chip challenge">${j.porTipo.challenge} desafíos</span>
+      </div>
+      <div class="ultimo">${u ? `Último: <b>${esc(L[u].t)}</b> · ${hace(j.hechos[u])}` : 'Sin logros con fecha'}</div>
+    </button>`
+  }).join('')
+  $('ranking').addEventListener('click', (e) => {
+    const b = e.target.closest('.jug'); if (!b) return
+    elegir(b.dataset.uuid); $('det-titulo').scrollIntoView({ behavior: 'smooth' })
+  })
+
+  // Feed de últimos logros
+  const eventos = J.flatMap(j => j.ultimos.slice(0, 60).map(id => ({ j, id, t: j.hechos[id] })))
+    .sort((a, b) => b.t.localeCompare(a.t)).slice(0, 40)
+  $('feed').innerHTML = eventos.length ? eventos.map(e => `<div class="ev">
+      <img src="${cabeza(e.j.uuid, 32)}" alt="">
+      <div class="txt" title="${esc(L[e.id].d)}"><b>${esc(e.j.nombre)}</b> consiguió <span class="marco ${L[e.id].f}"></span>${esc(L[e.id].t)}</div>
+      <time datetime="${e.t}" title="${fHora.format(new Date(e.t))}">${hace(e.t)}</time>
+    </div>`).join('') : '<div class="vacio">Aún no hay logros con fecha.</div>'
+
+  // Gráfica de progreso
+  dibujarGrafica()
+  window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(dibujarGrafica, 150) })
+  function dibujarGrafica () {
+    const cont = $('grafica')
+    const H = D.historial || []
+    if (H.length < 2) {
+      cont.innerHTML = '<div class="vacio">La gráfica aparecerá cuando haya datos de al menos dos días.</div>' + leyendaHTML()
+      return
+    }
+    const W = Math.max(320, cont.clientWidth - 24), Ht = 260
+    const m = { t: 12, r: 90, b: 26, l: 40 }
+    const xs = H.map(h => new Date(h.fecha + 'T12:00:00').getTime())
+    const x0 = xs[0], x1 = xs.at(-1)
+    const maxV = Math.max(10, ...H.flatMap(h => Object.values(h.valores)))
+    const paso = niceStep(maxV / 4)
+    const yMax = Math.ceil(maxV / paso) * paso
+    const X = (t) => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r)
+    const Y = (v) => m.t + (1 - v / yMax) * (Ht - m.t - m.b)
+    let svg = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Logros acumulados por jugador a lo largo del tiempo">`
+    svg += '<g class="rejilla">'
+    for (let v = 0; v <= yMax; v += paso) svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/>`
+    svg += '</g><g class="eje">'
+    for (let v = 0; v <= yMax; v += paso) svg += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${nf.format(v)}</text>`
+    const nTicks = Math.min(6, H.length)
+    for (let k = 0; k < nTicks; k++) {
+      const i = Math.round(k * (H.length - 1) / (nTicks - 1 || 1))
+      svg += `<text x="${X(xs[i])}" y="${Ht - 6}" text-anchor="middle">${fCorta.format(new Date(xs[i]))}</text>`
+    }
+    svg += '</g>'
+    // Líneas y etiquetas finales (separadas para que no se pisen)
+    const finales = []
+    for (const j of J) {
+      const pts = H.map((h, i) => [X(xs[i]), h.valores[j.uuid]]).filter(p => p[1] != null)
+      if (!pts.length) continue
+      svg += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${color(j.uuid)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+      const ult = pts.at(-1)
+      finales.push({ j, x: ult[0], y: Y(ult[1]) })
+    }
+    finales.sort((a, b) => a.y - b.y)
+    for (let i = 1; i < finales.length; i++) if (finales[i].y - finales[i - 1].y < 14) finales[i].y = finales[i - 1].y + 14
+    for (const f of finales) svg += `<text x="${f.x + 8}" y="${f.y + 4}" fill="var(--text-primary)" font-size="12">${esc(f.j.nombre)}</text>`
+    svg += `<line id="cruz" y1="${m.t}" y2="${Ht - m.b}" stroke="var(--text-muted)" stroke-width="1" opacity="0"/><g id="marcas"></g>`
+    svg += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${Ht}" fill="transparent" id="zona"/></svg>`
+    cont.innerHTML = svg + '<div class="tooltip" id="tt"></div>' + leyendaHTML()
+    const zona = cont.querySelector('#zona'), tt = cont.querySelector('#tt'), cruz = cont.querySelector('#cruz'), marcas = cont.querySelector('#marcas')
+    const svgEl = cont.querySelector('svg')
+    function mover (ev) {
+      const r = svgEl.getBoundingClientRect()
+      const px = (ev.clientX - r.left) * (W / r.width)
+      let i = 0, best = Infinity
+      xs.forEach((t, k) => { const d = Math.abs(X(t) - px); if (d < best) { best = d; i = k } })
+      const cx = X(xs[i])
+      cruz.setAttribute('x1', cx); cruz.setAttribute('x2', cx); cruz.setAttribute('opacity', 1)
+      const filas = J.filter(j => H[i].valores[j.uuid] != null).sort((a, b) => H[i].valores[b.uuid] - H[i].valores[a.uuid])
+      marcas.innerHTML = filas.map(j => `<circle cx="${cx}" cy="${Y(H[i].valores[j.uuid])}" r="4" fill="${color(j.uuid)}" stroke="var(--surface-1)" stroke-width="2"/>`).join('')
+      const prev = H[i - 1]
+      tt.innerHTML = `<div class="tt-fecha">${fFecha.format(new Date(xs[i]))}</div>` + filas.map(j => {
+        const v = H[i].valores[j.uuid], d = prev && prev.valores[j.uuid] != null ? v - prev.valores[j.uuid] : null
+        return `<div class="fila"><span><i class="punto" style="background:${color(j.uuid)}"></i>${esc(j.nombre)}</span><b>${nf.format(v)}${d ? ` <small style="color:var(--xp)">+${d}</small>` : ''}</b></div>`
+      }).join('')
+      tt.style.opacity = 1
+      const left = cx * (r.width / W) + 14
+      tt.style.left = (left + 170 > r.width ? left - 190 : left) + 'px'
+      tt.style.top = '20px'
+    }
+    zona.addEventListener('pointermove', mover)
+    zona.addEventListener('pointerleave', () => { tt.style.opacity = 0; cruz.setAttribute('opacity', 0); marcas.innerHTML = '' })
+  }
+  function leyendaHTML () {
+    return `<div class="leyenda">${J.map(j => `<span><i style="background:${color(j.uuid)}"></i>${esc(j.nombre)}</span>`).join('')}</div>`
+  }
+  function niceStep (v) { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p }
+
+  // Tabla por categoría
+  $('tabla').innerHTML = `<thead><tr><th>Categoría</th>${J.map(j => `<th class="j"><span class="punto" style="background:${color(j.uuid)};margin-right:6px"></span>${esc(j.nombre)}</th>`).join('')}</tr></thead><tbody>` +
+    D.categorias.map(c => {
+      const vals = J.map(j => j.porCat[c.id] || 0), mx = Math.max(...vals)
+      return `<tr><td class="cat">${esc(c.nombre)}<small>${c.total}</small></td>${vals.map(v => `<td class="${v && v === mx ? 'mejor' : ''}" title="${v} de ${c.total}"><div class="mini"><div class="b"><i style="width:${pct(v, c.total)}%"></i></div><span>${Math.round(pct(v, c.total))}%</span></div></td>`).join('')}</tr>`
+    }).join('') + '</tbody>'
+
+  // Detalle por jugador
+  const estado = { uuid: J[0]?.uuid, ver: 'todos', cat: '', tipo: '', q: '', limite: 48 }
+  $('pestanas').innerHTML = J.map(j => `<button data-uuid="${j.uuid}" aria-pressed="false"><img src="${cabeza(j.uuid, 32)}" alt="">${esc(j.nombre)}</button>`).join('')
+  $('pestanas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) elegir(b.dataset.uuid) })
+  $('estado').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    estado.ver = b.dataset.v; estado.limite = 48
+    $('estado').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b))
+    pintarLogros()
+  })
+  $('tipo').addEventListener('change', e => { estado.tipo = e.target.value; estado.limite = 48; pintarLogros() })
+  $('buscar').addEventListener('input', e => { estado.q = e.target.value.trim().toLowerCase(); estado.limite = 48; pintarLogros() })
+  $('mas').addEventListener('click', () => { estado.limite += 96; pintarLogros() })
+  $('resumen-cat').addEventListener('click', e => {
+    const b = e.target.closest('.rc'); if (!b) return
+    estado.cat = estado.cat === b.dataset.cat ? '' : b.dataset.cat; estado.limite = 48
+    pintarResumen(); pintarLogros()
+  })
+
+  function elegir (uuid) {
+    estado.uuid = uuid; estado.limite = 48
+    $('pestanas').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.uuid === uuid))
+    document.querySelectorAll('.jug').forEach(b => b.classList.toggle('activo', b.dataset.uuid === uuid))
+    pintarResumen(); pintarLogros()
+  }
+  const jActual = () => J.find(j => j.uuid === estado.uuid)
+  function pintarResumen () {
+    const j = jActual()
+    $('resumen-cat').innerHTML = D.categorias.map(c => {
+      const v = j.porCat[c.id] || 0
+      return `<button class="rc ${estado.cat === c.id ? 'sel' : ''}" data-cat="${esc(c.id)}"><div class="n">${esc(c.nombre)}<span>${v}/${c.total}</span></div><div class="b"><i style="width:${pct(v, c.total)}%"></i></div></button>`
+    }).join('')
+  }
+  const orden = Object.keys(L)
+  function pintarLogros () {
+    const j = jActual()
+    let ids = orden.filter(id => {
+      const l = L[id], tiene = id in j.hechos
+      if (estado.ver === 'si' && !tiene) return false
+      if (estado.ver === 'no' && tiene) return false
+      if (estado.cat && l.c !== estado.cat) return false
+      if (estado.tipo && l.f !== estado.tipo) return false
+      if (estado.q) {
+        const oculto = l.h && !tiene
+        if (oculto || !(l.t + ' ' + l.d).toLowerCase().includes(estado.q)) return false
+      }
+      return true
+    })
+    // Conseguidos primero (más recientes arriba), luego pendientes
+    ids.sort((a, b) => {
+      const ta = j.hechos[a], tb = j.hechos[b], ha = a in j.hechos, hb = b in j.hechos
+      if (ha !== hb) return ha ? -1 : 1
+      if (ha) return (tb || '').localeCompare(ta || '')
+      return 0
+    })
+    const totalFiltrado = ids.length
+    ids = ids.slice(0, estado.limite)
+    const sim = { task: '✓', goal: '●', challenge: '★' }
+    $('logros').innerHTML = ids.length ? ids.map(id => {
+      const l = L[id], tiene = id in j.hechos, oculto = l.h && !tiene
+      return `<div class="lg ${l.f} ${tiene ? '' : 'no'}">
+        <div class="ico"><span>${tiene ? sim[l.f] : '?'}</span></div>
+        <div><div class="t">${oculto ? '??? Logro oculto' : esc(l.t)}</div>
+        <div class="d">${oculto ? 'Sigue jugando para descubrirlo' : esc(l.d)}</div>
+        <div class="f">${esc(catNombre[l.c] || '')}${tiene && j.hechos[id] ? ' · ' + fFecha.format(new Date(j.hechos[id])) : ''}</div></div>
+      </div>`
+    }).join('') : '<div class="vacio" style="grid-column:1/-1">No hay logros con estos filtros.</div>'
+    $('mas').hidden = totalFiltrado <= estado.limite
+    $('mas').textContent = `Ver más (${nf.format(totalFiltrado - estado.limite)} restantes)`
+  }
+  if (J.length) elegir(J[0].uuid)
+  $('pie').textContent = 'Se actualiza solo cada hora a partir de la última copia del Realm.'
+})()
+</script>
+</body>
+</html>
