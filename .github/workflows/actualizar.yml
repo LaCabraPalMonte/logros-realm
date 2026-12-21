@@ -89,7 +89,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/datos.json docs/datos.js
+          git add docs/datos.json docs/datos.js docs/iconos
           git commit -m "Logros actualizados $(date -u +'%Y-%m-%d %H:%M')"
           git pull --rebase
           git push

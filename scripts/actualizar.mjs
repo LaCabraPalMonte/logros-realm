@@ -38,7 +38,7 @@ async function getBuf (url) {
 
 // ---------- Logros vanilla (del .jar oficial) + traducción al español ----------
 async function vanilla (versionPedida) {
-  const enCache = (id) => path.join(CACHE, `vanilla-${id}.json`)
+  const enCache = (id) => path.join(CACHE, `vanilla2-${id}.json`)
   if (versionPedida && fs.existsSync(enCache(versionPedida))) {
     return { id: versionPedida, ...JSON.parse(fs.readFileSync(enCache(versionPedida), 'utf8')) }
   }
@@ -52,9 +52,12 @@ async function vanilla (versionPedida) {
   const vj = await getJSON(v.url)
   const jar = new AdmZip(await getBuf(vj.downloads.client.url))
   const archivos = {}
+  const texturas = {}
   let lang = {}
   for (const e of jar.getEntries()) {
     if (/^data\/minecraft\/advancements?\/.+\.json$/.test(e.entryName)) archivos[e.entryName] = e.getData().toString('utf8')
+    const tx = e.entryName.match(/^assets\/minecraft\/textures\/(item|block)\/([a-z0-9_]+)\.png$/)
+    if (tx) texturas[`${tx[1]}/${tx[2]}`] = e.getData().toString('base64')
     if (e.entryName === 'assets/minecraft/lang/en_us.json') lang = JSON.parse(e.getData().toString('utf8'))
   }
   try {
@@ -64,7 +67,7 @@ async function vanilla (versionPedida) {
   } catch (e) { log('Sin traducción al español:', e.message) }
   // Solo guardamos las claves que usan los logros, para que la caché pese poco
   const langMin = Object.fromEntries(Object.entries(lang).filter(([k]) => k.startsWith('advancements.')))
-  const datos = { archivos, lang: langMin }
+  const datos = { archivos, lang: langMin, texturas }
   fs.writeFileSync(fichero, JSON.stringify(datos))
   return { id, ...datos }
 }
@@ -179,7 +182,33 @@ const datos = montarDatos({ defs, lang, progreso, nombres, anterior })
 log(`Logros visibles: ${datos.total}`)
 for (const j of datos.jugadores) log(`  ${j.nombre}: ${Object.keys(j.hechos).length}`)
 
-const cambia = hayCambios(anterior, datos)
+// Iconos de los logros a partir de las texturas del juego
+const dirIconos = path.join(DOCS, 'iconos')
+fs.mkdirSync(dirIconos, { recursive: true })
+const tex = van.texturas || {}
+const candidatos = (n) => {
+  const base = n.replace(/^minecraft:/, '')
+  const sinSufijo = base.replace(/_(block|wall|slab|stairs)$/, '')
+  return [
+    `item/${base}`, `block/${base}`, `item/${base}_00`, `block/${base}_front`, `block/${base}_side`,
+    `block/${base}_top`, `block/${sinSufijo}`, `block/${base}s`, `block/${base}_planks`,
+    base.endsWith('_spawn_egg') ? 'item/egg' : '', base.includes('potion') ? 'item/potion' : ''
+  ].filter(Boolean)
+}
+let nuevosIconos = 0
+for (const l of Object.values(datos.logros)) {
+  if (!l.i) continue
+  const destino = path.join(dirIconos, `${l.i}.png`)
+  if (fs.existsSync(destino)) continue
+  const t = candidatos(l.i).find((c) => tex[c])
+  if (!t) { delete l.i; continue }
+  fs.writeFileSync(destino, Buffer.from(tex[t], 'base64'))
+  nuevosIconos++
+}
+for (const l of Object.values(datos.logros)) if (l.i && !fs.existsSync(path.join(dirIconos, `${l.i}.png`))) delete l.i
+if (nuevosIconos) log(`Iconos nuevos: ${nuevosIconos}`)
+
+const cambia = hayCambios(anterior, datos) || nuevosIconos > 0
 if (cambia) {
   fs.mkdirSync(DOCS, { recursive: true })
   fs.writeFileSync(rutaJSON, JSON.stringify(datos))

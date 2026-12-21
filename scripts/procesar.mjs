@@ -113,7 +113,9 @@ export function montarDatos ({ defs, lang, progreso, nombres, anterior, ahora = 
     }
     categorias.get(raiz).total++
     const disp = d.display
+    const icono = (disp.icon?.id || disp.icon?.item || '').replace(/^minecraft:/, '')
     logros[id] = {
+      ...(/^[a-z0-9_]+$/.test(icono) ? { i: icono } : {}),
       t: textoDe(disp.title, lang) || bonito(id),
       d: textoDe(disp.description, lang),
       c: raiz,
