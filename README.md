@@ -2,7 +2,7 @@
 
 Web con el progreso de logros de cada jugador del Realm (pensada para el pack de BlazeandCave con más de 1000 logros, pero vale para cualquier datapack de logros).
 
-Funciona sola: **cada hora**, GitHub Actions descarga el mundo del Realm, lee los logros de cada jugador y actualiza la web. Tu PC puede estar apagado.
+Funciona sola: **cada media hora**, GitHub Actions descarga el mundo del Realm, lee los logros de cada jugador y actualiza la web. Tu PC puede estar apagado.
 
 ## Puesta en marcha (una sola vez, unos 10 minutos)
 
@@ -20,7 +20,7 @@ Funciona sola: **cada hora**, GitHub Actions descarga el mundo del Realm, lee lo
    - Hazlo en el móvil o en el PC con la cuenta de Minecraft del dueño del Realm. Tienes unos 15 minutos.
 5. Cuando termine, la web estará en `https://TU-USUARIO.github.io/logros-realm/` (el enlace sale también en *Settings → Pages*).
 
-Desde ese momento se actualiza sola cada hora y solo publica cuando alguien ha conseguido algo nuevo.
+Desde ese momento se actualiza sola cada media hora y solo publica cuando alguien ha conseguido algo nuevo.
 
 ## Opcional
 

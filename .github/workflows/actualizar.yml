@@ -2,7 +2,7 @@ name: Actualizar logros
 
 on:
   schedule:
-    - cron: '17 * * * *'   # cada hora (en el minuto 17)
+    - cron: '7,37 * * * *'   # cada media hora (minutos 7 y 37)
   workflow_dispatch:        # botón "Run workflow" (también sirve para iniciar sesión la primera vez)
   push:
     branches: [main]
