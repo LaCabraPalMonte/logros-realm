@@ -67,7 +67,7 @@
   .totales { display: grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); gap: 10px; }
   @media (max-width: 560px) { .totales { grid-template-columns: repeat(2, 1fr); } h1 { font-size: 36px; } }
   .stat { background: rgba(0,0,0,.45); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
-  .stat b { display: block; font: 700 26px/1.1 var(--pixel); }
+  .stat b { display: block; font: 700 25px/1.15 var(--mono); }
   .stat small { color: var(--text-secondary); font-size: 12px; }
 
   main.wrap { padding-bottom: 60px; }
@@ -99,7 +99,7 @@
   .jug:hover, .jug:focus-visible { border-color: var(--text-muted); transform: translateY(-2px); outline: none; }
   .jug.activo { border-color: var(--gold); background: linear-gradient(180deg, rgba(230,183,62,.07), transparent 60%), var(--surface-1); }
   .cabeza { width: 60px; height: 60px; border-radius: 8px; image-rendering: pixelated; background: var(--surface-3); grid-row: span 2; border: 3px solid var(--c, var(--line)); }
-  .puesto { position: absolute; top: 12px; right: 14px; font: 700 18px var(--pixel); color: var(--text-muted); }
+  .puesto { position: absolute; top: 12px; right: 14px; font: 700 16px var(--mono); color: var(--text-muted); }
   .puesto.p1 { color: #f2c94c; } .puesto.p2 { color: #c9d1d9; } .puesto.p3 { color: #d08a4c; }
   .nombre { font-weight: 700; font-size: 17px; align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 36px; }
   .cifra { font: 600 13px var(--mono); color: var(--text-secondary); align-self: start; }
@@ -191,10 +191,10 @@
   .anillo { width: 96px; height: 96px; position: relative; flex: none; }
   .anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
   .anillo img { position: absolute; inset: 22px; width: 52px; height: 52px; border-radius: 6px; image-rendering: pixelated; }
-  .perfil h3 { margin: 0; font: 700 26px var(--pixel); }
+  .perfil h3 { margin: 0; font: 700 24px var(--sans); }
   .perfil .meta { color: var(--text-secondary); font-size: 13.5px; margin-top: 2px; }
   .perfil .kpis { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
-  .perfil .kpis b { display: block; font: 700 20px var(--pixel); }
+  .perfil .kpis b { display: block; font: 700 20px var(--mono); }
   .perfil .kpis small { color: var(--text-muted); font-size: 12px; }
   .casi { min-width: 250px; }
   .casi h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
