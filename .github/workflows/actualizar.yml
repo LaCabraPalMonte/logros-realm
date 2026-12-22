@@ -2,11 +2,11 @@ name: Actualizar logros
 
 on:
   schedule:
-    - cron: '7,37 * * * *'   # cada media hora (minutos 7 y 37)
-  workflow_dispatch:        # botón "Run workflow" (también sirve para iniciar sesión) y disparador externo
+    - cron: '7,37 * * * *'   # de reserva: GitHub se salta muchas, por eso cada ejecución encarga la siguiente (job "siguiente")
+  workflow_dispatch:        # botón "Run workflow" (también sirve para iniciar sesión)
     inputs:
       automatico:
-        description: 'Lo marca el disparador externo (cron-job.org). Déjalo sin marcar para poder iniciar sesión.'
+        description: 'Lo marca la cadena automática. Déjalo sin marcar para poder iniciar sesión.'
         type: boolean
         default: false
   push:
@@ -18,14 +18,13 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: actualizar-logros
-  cancel-in-progress: false
-
 jobs:
   actualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    concurrency:
+      group: actualizar-logros
+      cancel-in-progress: false
     outputs:
       cambios: ${{ steps.act.outputs.cambios }}
     steps:
@@ -116,3 +115,22 @@ jobs:
           path: docs
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # Encarga la siguiente actualización. El entorno "espera" (Settings → Environments) tiene un
+  # temporizador que retiene este job unos minutos sin gastar máquina.
+  # Solo hay una espera a la vez: si llega otra ejecución, sustituye a la anterior.
+  # Si algo falla, la cadena se para y la retoma la siguiente ejecución programada o manual.
+  siguiente:
+    needs: actualizar
+    runs-on: ubuntu-latest
+    environment: espera
+    concurrency:
+      group: siguiente-actualizacion
+      cancel-in-progress: true
+    permissions:
+      actions: write
+    steps:
+      - name: Lanzar la siguiente actualización
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run actualizar.yml --repo "$GITHUB_REPOSITORY" --ref main -f automatico=true
