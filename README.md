@@ -29,6 +29,12 @@ En *Settings → Secrets and variables → Actions → Variables*:
 - `REALM_NOMBRE`: el nombre exacto del Realm, si tu cuenta tiene más de uno.
 - `MC_VERSION`: la versión de Minecraft (p. ej. `26.3`) para los nombres de los logros vanilla. Si no la pones, se usa la última versión publicada.
 
+## Cada cuánto se actualiza
+
+Cada actualización encarga la siguiente. La espera entre una y otra se cambia en *Settings → Environments → espera → Wait timer* (minutos).
+Para pararlo todo: *Actions → Actualizar logros → ··· → Disable workflow*.
+Si una actualización falla, la cadena se para hasta la siguiente ejecución programada de GitHub o hasta que pulses *Run workflow*.
+
 ## Si algo falla
 
 - **Te llega un correo de GitHub diciendo que ha fallado:** normalmente es que la sesión de Microsoft ha caducado (pasa si el proceso deja de ejecutarse varios días). Repite el paso 4.
