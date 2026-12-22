@@ -3,7 +3,12 @@ name: Actualizar logros
 on:
   schedule:
     - cron: '7,37 * * * *'   # cada media hora (minutos 7 y 37)
-  workflow_dispatch:        # botón "Run workflow" (también sirve para iniciar sesión la primera vez)
+  workflow_dispatch:        # botón "Run workflow" (también sirve para iniciar sesión) y disparador externo
+    inputs:
+      automatico:
+        description: 'Lo marca el disparador externo (cron-job.org). Déjalo sin marcar para poder iniciar sesión.'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['docs/index.html', 'scripts/**', '.github/workflows/**']
@@ -65,7 +70,7 @@ jobs:
         env:
           REALM_NOMBRE: ${{ vars.REALM_NOMBRE }}
           MC_VERSION: ${{ vars.MC_VERSION }}
-          PERMITIR_LOGIN: ${{ github.event_name == 'workflow_dispatch' }}
+          PERMITIR_LOGIN: ${{ github.event_name == 'workflow_dispatch' && !inputs.automatico }}
         run: node scripts/actualizar.mjs
 
       - name: Cifrar sesión
@@ -96,7 +101,7 @@ jobs:
 
   publicar:
     needs: actualizar
-    if: needs.actualizar.outputs.cambios == 'true' || github.event_name != 'schedule'
+    if: needs.actualizar.outputs.cambios == 'true' || (github.event_name != 'schedule' && !inputs.automatico)
     runs-on: ubuntu-latest
     environment:
       name: github-pages
